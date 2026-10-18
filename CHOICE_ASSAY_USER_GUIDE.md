@@ -1,28 +1,62 @@
 # Choice Assay User Guide (RPi)
 
-This is the top-level setup guide for running Choice Assay on Raspberry Pi with Expidite.
+This is the top-level setup guide for running ChoiceAssay on Raspberry Pi.
+
+ChoiceAssay uses Expidite for device control and for sync'ing all data to the cloud; see https://github.com/Oxford-Bee-Ops/expidite for more info.
+
+Once the ChoiceAssay code is installed on an RPi, it will run continuously whenever the RPi is powered on.  The code will also update to the latest code in Git each time the device is powered on, but only if you increment the version string in the `pyproject.toml` file.
+
+All recorded videos and activity data are uploaded to an Azure blobstore.
+
+You can use the Expidite web portal to check the status of the devices.
+
+There are Jupyter notebook scripts in `src/etl` that can be used to load, enrich and analyse the data.
+
 
 ## 1) Standard Expidite LED GPIO pins
 
-Choice Assay currently uses Expidite's standard LED manager (`manage_leds="Yes"` in `system.cfg`).
+ChoiceAssay uses Expidite's standard LED manager (`manage_leds="Yes"` in `system.cfg`).
 
 - **Green LED**: GPIO **16** (BCM numbering)
 - **Red LED**: GPIO **26** (BCM numbering)
 
-Source of truth: Expidite script `expidite_rpi/scripts/led_control.py` defaults:
-- `LED_GPIO_PIN` -> `16` (green)
-- `LED_GPIO_PIN_RED` -> `26` (red)
+## 2) Wi-Fi configuration
 
-You can override these via environment variables if required.
+Wi-Fi AP/client configuration is in:
 
-## 2) Flash SD card and install Choice Assay code
+- `src/choice_assay/rpi/my_fleet_config.py`
+
+Specifically in `WIFI_CLIENTS`, e.g.:
+
+- `WifiClient(ssid=..., pw=..., priority=...)`
+
+Add additional WifiClient() entries for any wifi networks you want to use.
+
+This list is loaded by `run_my_sensor.py` through `root_cfg.load_configuration()` and applied by Expidite DeviceManager.  Whenever you restart a device it will get the latest code from Git and add the wifi details to its config.
+
+## 3) Camera configuration
+
+Camera configuration is in:
+
+- `src/choice_assay/rpi/my_fleet_config.py`
+
+Inside `create_choice_assay_device()` under `RpicamSensorCfg(...)`.
+
+The key command to manipulate is:
+
+```text
+rpicam-vid --framerate 5 --width 1640 --height 1232 -o FILENAME -t 180000
+```
+
+Use online documenation for rpicam-vid if you want to alter camera behaviour.  The `FILENAME` argument must be present and is a special word that is dynamically replaced by Expidite with the actual filename of the video output.
+
+## 4) Flash SD card and install ChoiceAssay code
 
 ### A. Flash Raspberry Pi OS
 
 1. Use **Raspberry Pi Imager**.
 2. Select a **64-bit** Raspberry Pi OS image (Expidite requires 64-bit).
 3. In advanced options, set at least:
-   - hostname
    - user/password
    - SSH enabled
    - (optional) preconfigure Wi-Fi for first boot
@@ -55,67 +89,33 @@ On the Pi:
 
    (`rpi_installer.sh` requires both `system.cfg` and `keys.env`.)
 
-### C. Ensure Choice Assay points to the correct code entrypoints
+### C. Run installer
 
-In `~/.expidite/system.cfg`, verify these keys:
+Copy the `rpi_installer.sh` file from the Expidite repo (src/expidite_rpi/scripts) to the `.expidite` folder on the Pi.
 
-- `my_git_repo_url="github.com/Bee-Ops-Lab/Choice-assay.git"`
-- `my_git_branch="main"`
-- `my_fleet_config="choice_assay.rpi.my_fleet_config.INVENTORY"`
-- `my_start_script="choice_assay.rpi.run_my_sensor"`
-
-### D. Run installer
-
-Run Expidite installer on the Pi (after Expidite is installed):
+Run Expidite installer on the Pi:
 
 ```bash
-rpi_installer.sh
+cd ~/.expidite && dos2unix rpi_installer.sh && chmod +x rpi_installer.sh && ./rpi_installer.sh
 ```
 
-If `rpi_installer.sh` is not yet on PATH, run it from the installed Expidite scripts location.
-
-What this does (summary):
+What this does:
 - Creates/activates the virtual env
-- Installs OS deps + Expidite + Choice Assay code from your repo
+- Installs OS deps + Expidite + ChoiceAssay code from your repo
 - Configures services/firewall/logging
 - Sets startup behavior from `system.cfg`
 
-## 3) Where Wi-Fi configuration lives
 
-Wi-Fi AP/client configuration is in:
+## 5) Key files in the ChoiceAssay repository
 
-- `src/choice_assay/rpi/my_fleet_config.py`
+The key ChoiceAssay logic is contained in the following files:
 
-Specifically in `WIFI_CLIENTS`, e.g.:
-
-- `WifiClient(ssid=..., pw=..., priority=...)`
-
-This list is loaded by `run_my_sensor.py` through `root_cfg.load_configuration()` and applied by Expidite DeviceManager.
-
-## 4) Where camera configuration lives
-
-Camera configuration is also in:
-
-- `src/choice_assay/rpi/my_fleet_config.py`
-
-Inside `create_choice_assay_device()` under `RpicamSensorCfg(...)`, especially:
-
-- `sensor_model`
-- `sensor_index`
-- `outputs`
-- `rpicam_cmd` (frame rate, resolution, recording duration)
-
-Current command:
-
-```text
-rpicam-vid --framerate 5 --width 1640 --height 1232 -o FILENAME -t 180000
-```
-
-## 5) Runtime path actually in use
-
-For current Choice Assay runtime:
-
-- Active start script: `src/choice_assay/rpi/run_my_sensor.py`
-- Active fleet config: `src/choice_assay/rpi/my_fleet_config.py`
-
-`my_choice_assay_sensor.py` is intentionally **not** part of this setup.
+- `src/choice_assay/rpi/system.cfg` tells Expidite which ChoiceAssay files to use:
+   - Active start script: `src/choice_assay/rpi/run_my_sensor.py`
+   - Active fleet config: `src/choice_assay/rpi/my_fleet_config.py`
+- `src/choice_assay/rpi/my_fleet_config.py` defines:
+   - Wifi config
+   - what processes to run on the ChoiceAssay device
+   - per-device config for each RPI
+- `src/choice_assay/rpi/choice_assay_trapcam.py` contains the logic for determining when to save a video for ML processing (ie which segments contain activity)
+- `src/choice_assay/rpi/choice_assay_pose_processor.py` contained the logic that runs the ML and saves the results to a CSV file, which expidite than syncs to the blobstore.

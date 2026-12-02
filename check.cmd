@@ -7,6 +7,5 @@ ruff check --fix --exclude "*.ipynb" src test
 ty check
 pyright
 
-#python -m pytest test/ -v
+:: python -m pytest test/ -v
 echo.
-echo All checks passed!

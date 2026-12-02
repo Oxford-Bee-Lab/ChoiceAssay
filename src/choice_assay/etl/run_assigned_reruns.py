@@ -39,13 +39,15 @@ def read_interface_mac(interface: str) -> str:
 def load_assigned_device_ids(assignments_csv: Path, reprocessor_id: str) -> list[str]:
     """Return device IDs assigned to this reprocessor."""
     if not assignments_csv.exists():
-        raise FileNotFoundError(f"Assignments file not found: {assignments_csv}")
+        msg = f"Assignments file not found: {assignments_csv}"
+        raise FileNotFoundError(msg)
 
     df = pd.read_csv(assignments_csv)
     required_columns = {"device_id", "reprocessor"}
     if not required_columns.issubset(df.columns):
         missing = required_columns - set(df.columns)
-        raise ValueError(f"Assignments file missing required columns: {sorted(missing)}")
+        msg = f"Assignments file missing required columns: {sorted(missing)}"
+        raise ValueError(msg)
 
     working = df.loc[:, ["device_id", "reprocessor"]].copy()
     working["device_id"] = working["device_id"].fillna("").astype(str).str.strip().str.lower()
@@ -103,7 +105,8 @@ def main() -> None:
 
     reprocessor_id = read_interface_mac(args.interface)
     if not reprocessor_id:
-        raise ValueError("Resolved reprocessor ID is empty. Provide a valid --reprocessor-id.")
+        msg = "Resolved reprocessor ID is empty. Provide a valid --reprocessor-id."
+        raise ValueError(msg)
 
     assigned_device_ids = load_assigned_device_ids(args.assignments_csv, reprocessor_id)
 

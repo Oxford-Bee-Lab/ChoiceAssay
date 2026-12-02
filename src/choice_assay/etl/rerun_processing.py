@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import platform
 import shutil
-from concurrent.futures import Future, ThreadPoolExecutor, TimeoutError
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -421,7 +421,7 @@ def main() -> None:
         files_to_process=args.files_to_process,
         video_src_dir=args.video_src_dir,
         output_dir=args.output_dir,
-        file_filter=args.file_filter
+        file_filter=args.file_filter,
     )
 
 

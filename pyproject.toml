@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "choice-assay"
-version = "0.0.44"
+version = "0.0.45"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -18,16 +18,16 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "mypy==1.19.1",
-    "pandas-stubs==3.0.0.260204",
-    "pyinstrument==5.1.2",
-    "pyright==1.1.408",
-    "pytest==9.0.2",
-    "pytz==2025.2",
-    "ruff==0.15.2",
-    "ty==0.0.18",
-    "types-python-dateutil==2.9.0.20260124",
-    "types-pytz==2025.2.0.20251108",
+    "mypy==2.4.1",
+    "pandas-stubs==3.1.0.261029",
+    "pyinstrument==5.1.4",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "pytz==2026.6",
+    "ruff==0.17.6",
+    "ty==1.0.0",
+    "types-python-dateutil==2.9.0.20261122",
+    "types-pytz==2026.6.0.20261122",
 ]
 
 [tool.setuptools.packages.find]
@@ -55,6 +55,7 @@ select = ["ALL"]
 ignore = [
     # Rules that we don't want to enforce.
     "COM812",  # Little benefit.
+    "CPY001",
     "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",  # Public docstring.
     "EM101",  # No benefit.
     "ERA",  # No benefit.
@@ -62,9 +63,11 @@ ignore = [
     "FIX",  # No benefit.
     "G004",  # Prefer readability over this micro-optimization.
     "PLC0415",  # We want this in some places.
+    "PLR0917",
     "PLR2004",  # Little benefit in defining constants in many cases.
     "PTH",  # No benefit.
     "S101",  # No benefit.
+    "S108",
     "SIM102",  # Doesn't always improve readability.
     "SIM108",  # Doesn't always improve readability.
     "T20",  # We want this in some places.

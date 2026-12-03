@@ -1,0 +1,3 @@
+subject_id,device,start_utc,end_utc,left_tube,right_tube,exclude,colony,treatment,notes
+RPi3,RPi-3,2026-07-30 13:30,2026-07-31 13:30,sucrose,0.1mM caffeine,,MY12,0.1mM,
+RPi4,d83add1a1270,2026-07-30 13:30,2026-07-31 13:30,0.1mM caffeine,sucrose,yes,MY12,0.1mM,tube leaked

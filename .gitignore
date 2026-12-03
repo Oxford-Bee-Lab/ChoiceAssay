@@ -21,3 +21,5 @@ src/choice_assay/etl/old_files_list.csv
 /src/choice_assay/etl/downloads/src_journals_old
 /src/choice_assay/etl/downloads/src_journals_new
 /src/choice_assay/etl/downloads/src_journals_amygadlin
+/src/choice_assay/etl2/data
+/src/choice_assay/etl2/results

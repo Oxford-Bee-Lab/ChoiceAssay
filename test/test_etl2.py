@@ -86,6 +86,28 @@ def make_frame(device: str, time: str, prob_x: float, conf: float, frame_index: 
     }  # fmt: skip
 
 
+def test_damaged_journal_rows_are_skipped(tmp_path):
+    """A repeated header line or a stray text value must not turn numeric columns into text."""
+    subjects = ca.load_subjects(
+        write_subjects(tmp_path, "S1,RPi-1,2026-07-29 12:00,2026-07-29 13:00,sucrose,caffeine,,\n"), DEVICES
+    )
+    df = pd.DataFrame([make_frame("aaaaaaaaaaaa", f"2026-07-29 12:00:0{i}", 210, 0.9, i) for i in range(4)])
+    df["frame_start_time"] = df["frame_start_time"].astype(str)
+    df["extra_column"] = "ignored"
+    lines = df.to_csv(index=False).splitlines()
+    lines.insert(3, lines[0])  # header repeated part-way through the file
+    lines[-1] = lines[-1].replace("0.9", "oops", 1)  # garbage in a numeric column
+    lines.append("")  # blank line at the end
+    journals = tmp_path / "journals"
+    journals.mkdir()
+    (journals / "V3_CAPOSE_aaaaaaaaaaaa_20260729.csv").write_text("\n".join(lines))
+
+    frames = ca.load_frames(subjects, journals, days_after=7)
+    assert len(frames) == 3
+    assert pd.api.types.is_float_dtype(frames["L_tube_conf"])
+    fr.classify_frames(frames, fr.FeedingRules())  # the call that failed with "'>=' not supported"
+
+
 def test_end_to_end_feeding_logic(tmp_path):
     p = write_subjects(
         tmp_path,

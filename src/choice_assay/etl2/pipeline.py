@@ -48,6 +48,8 @@ JOURNAL_COLUMNS = [
     "R_tube_conf",
 ]
 
+TEXT_COLUMNS = ["device_id", "source_filename", "frame_start_time"]  # all other journal columns are numbers
+
 REQUIRED_SUBJECT_COLUMNS = ["subject_id", "device", "start_utc", "end_utc", "left_tube", "right_tube"]
 OPTIONAL_SUBJECT_COLUMNS = ["exclude"]
 # Time formats accepted in subjects.csv. All times are UTC.
@@ -423,7 +425,9 @@ def load_frames(subjects: pd.DataFrame, journals_dir: Path, days_after: int) -> 
     parts = []
     for n, path in enumerate(files, start=1):
         try:
-            df = pd.read_csv(path, usecols=lambda c: c in JOURNAL_COLUMNS)
+            df = pd.read_csv(
+                path, usecols=lambda c: c in JOURNAL_COLUMNS, dtype=dict.fromkeys(TEXT_COLUMNS, str)
+            )
         except pd.errors.EmptyDataError:
             continue
         except Exception as e:
@@ -433,7 +437,7 @@ def load_frames(subjects: pd.DataFrame, journals_dir: Path, days_after: int) -> 
         if missing:
             warn(f"{path.name} is missing columns {missing}; skipping it")
             continue
-        parts.append(df)
+        parts.append(_drop_unreadable_rows(df, path.name))
         if n % 100 == 0:
             say(f"   read {n}/{len(files)}")
     if not parts:
@@ -456,6 +460,25 @@ def load_frames(subjects: pd.DataFrame, journals_dir: Path, days_after: int) -> 
     frames = _match_frames_to_subjects(frames, subjects)
     ok(f"{len(frames):,} frames matched to {frames['subject_id'].nunique()} of {len(subjects)} subjects")
     return frames
+
+
+def _drop_unreadable_rows(df: pd.DataFrame, file_name: str) -> pd.DataFrame:
+    """Make sure every numeric column really is numeric.
+
+    A journal can contain the odd damaged row, e.g. a header line repeated part-way through the file. One such
+    row turns a whole column into text, which breaks every calculation. So convert each value to a number and
+    drop (and report) any row where a value is present but isn't a number. Blank values are fine.
+    """
+    bad = pd.Series(data=False, index=df.index)
+    for col in JOURNAL_COLUMNS:
+        if col in TEXT_COLUMNS:
+            continue
+        numbers = pd.to_numeric(df[col], errors="coerce")
+        bad |= numbers.isna() & df[col].notna()
+        df[col] = numbers
+    if bad.any():
+        warn(f"{file_name}: skipped {bad.sum()} damaged rows (text where a number should be)")
+    return df[~bad]
 
 
 def _match_frames_to_subjects(frames: pd.DataFrame, subjects: pd.DataFrame) -> pd.DataFrame:

@@ -277,7 +277,7 @@ class ChoiceAssayPoseProcessor(DataProcessor):
     def process_video_file(self, video_path: Path) -> pd.DataFrame:
         try:
             t0 = perf_counter()
-            parts = file_naming.parse_record_filename(video_path)
+            parts = file_naming.parse_record_filename_or_empty(video_path)
             start_time: datetime = parts.get(api.RECORD_ID.TIMESTAMP.value, api.utc_now())
             end_time: datetime = parts.get(api.RECORD_ID.END_TIME.value, start_time)
 

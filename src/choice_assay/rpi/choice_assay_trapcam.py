@@ -219,7 +219,7 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
             return
 
         # Get the start timestamp from the video_path filename to calculate clip timestamps later
-        parts = file_naming.parse_record_filename(video_path.name)
+        parts = file_naming.parse_record_filename_or_empty(video_path.name)
         start_timestamp = parts.get(api.RECORD_ID.TIMESTAMP.value, api.utc_now())
 
         for period in periods:
@@ -306,7 +306,7 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
 
         # Save the full-length mask video if one was produced during motion extraction.
         if mask_path is not None:
-            parts = file_naming.parse_record_filename(video_path.name)
+            parts = file_naming.parse_record_filename_or_empty(video_path.name)
             start_timestamp = parts.get(api.RECORD_ID.TIMESTAMP.value, api.utc_now())
             end_timestamp = start_timestamp + timedelta(seconds=len(motion_df) / fps)
             self.save_recording(

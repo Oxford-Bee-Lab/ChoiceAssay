@@ -108,7 +108,7 @@ def save_results_to_csv(
         print("No results to save.")
         return 0
 
-    parts = file_naming.parse_record_filename(video_fname)
+    parts = file_naming.parse_record_filename_or_empty(video_fname)
     timestamp: datetime = parts["timestamp"]
     journal_fname = f"V3_CAPOSE_{parts['device_id']}_{timestamp.strftime('%Y%m%d')}.csv"
 

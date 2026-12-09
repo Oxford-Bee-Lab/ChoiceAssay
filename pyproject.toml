@@ -98,6 +98,7 @@ ignore = [
     "TRY300",
     "TRY301",
 ]
+fixable = ["ALL"]
 # Rules that we should enforce, but need to fix the code first.
 [tool.ruff.lint.per-file-ignores]
 "src/bee_ops/etl/analyses/env__screen_analyser.ipynb" = ["PLW2901"]
@@ -115,6 +116,9 @@ ignore = [
 "src/test/rpi_trap_test.py" = ["ANN001", "ANN003"]
 "src/test/scripts.ipynb" = ["ANN001", "UP022"]
 "src/choice_assay/my_choice_assay_sensor.py" = ["PLR0911"]  # State machine naturally has many returns
+# Allow pytest modules to test private members directly.
+"test/**/test_*.py" = ["SLF001"]
+"test/**/*_test.py" = ["SLF001"]
 "test/**/*.py" = [
     "A006",
     "ANN001",
@@ -129,11 +133,8 @@ ignore = [
     "NPY002",
     "PLR1722",
     "PT009",
-    "SLF001",
     "TRY400",
 ]
-
-fixable = ["ALL"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

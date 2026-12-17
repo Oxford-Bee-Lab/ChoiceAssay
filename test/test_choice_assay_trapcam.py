@@ -63,7 +63,9 @@ class Test_ChoiceAssayTrapcamProcessor:
     )
     @pytest.mark.trapcam
     @pytest.mark.unittest
-    def test_trapcam_processor_generates_mask_and_trapcam_videos(self, video_filename: str) -> None:
+    def test_trapcam_processor_generates_mask_and_trapcam_videos(
+        self, video_filename: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Test that ChoiceAssayTrapcamProcessor generates both mask and trapcam videos."""
         # Get test video path
         test_resources_path = Path(__file__).parent / "resources"
@@ -115,7 +117,7 @@ class Test_ChoiceAssayTrapcamProcessor:
             else:
                 logger.warning(f"Temporary file does not exist: {temporary_file}")
 
-        processor.save_recording = save_video_to_tmp_dir
+        monkeypatch.setattr(processor, "save_recording", save_video_to_tmp_dir)
 
         # Process the video
         logger.info(f"Processing test video: {video_filename}")
@@ -151,7 +153,7 @@ class Test_ChoiceAssayTrapcamProcessor:
 
     @pytest.mark.trapcam
     @pytest.mark.unittest
-    def test_trapcam_processor_no_mask_when_disabled(self) -> None:
+    def test_trapcam_processor_no_mask_when_disabled(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Test that no mask video is generated when save_mask_video=False."""
         # Create configuration with mask video disabled
         cfg_no_mask = ChoiceAssayTrapcamParams(
@@ -203,7 +205,7 @@ class Test_ChoiceAssayTrapcamProcessor:
                 )
                 logger.info(f"Saved {file_type} video to: {output_path}")
 
-        processor.save_recording = save_video_to_tmp_dir_no_mask
+        monkeypatch.setattr(processor, "save_recording", save_video_to_tmp_dir_no_mask)
 
         # Process the video
         logger.info("Processing video with save_mask_video=False")

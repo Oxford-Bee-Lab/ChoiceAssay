@@ -143,6 +143,7 @@ convention = "google"
 ##############################################################################################################
 [tool.mypy]
 python_version = "3.11"
+platform = "linux" # So Windows and Linux machines give the same results.
 files = ["src"]
 exclude = [
     "build",
@@ -155,10 +156,10 @@ pretty = true
 # Override defaults to be more strict.
 check_untyped_defs = true # Type-check the interior of functions without type annotations.
 disallow_any_generics = true # Prevent use of generic types that do not specify explicit type parameters.
-disallow_subclassing_any = true # Prevent subclassing a value of type Any.
+disallow_subclassing_any = true # Prevent subclassing a value of type Any, such as an unresolved import.
+disallow_untyped_decorators = true # Prevent decorators without type annotations on typed functions.
 disallow_untyped_defs = true # Prevent functions with missing or incomplete type annotations.
 disallow_untyped_calls = true # Prevent calls to functions without type annotations from functions with them.
-disallow_untyped_decorators = true # Prevent decorators without type annotations on functions with them.
 ignore_missing_imports = true # Suppress error messages about imports that cannot be resolved.
 strict_equality = true # Prohibit equality checks, identity checks, and container checks between non-overlapping types.
 warn_return_any = true # Prevent returning a value with type Any from a function declared with a non-Any return type.
@@ -166,71 +167,23 @@ warn_unreachable = true # Prevent code inferred to be unreachable or redundant.
 warn_unused_ignores = true # Prevent unneeded # type: ignore comments.
 enable_error_code = ["exhaustive-match"] # Require match statements to handle every case.
 
-# These files/modules had exceptions prior to rules being enforced. Ignore temporarily until we can fix them.
-[[tool.mypy.overrides]]
-module = [
-    "bee_ops.sensors.my_device_recipes",
-    "bee_ops.sensors.processor_audio_hive_fft",
-    "bee_ops.resources.*",
-    "test.conftest",
-    "test.hivecam_beeid_produce_test",
-    "test.rpi_trap_test",
-]
-disallow_untyped_defs = false
-[[tool.mypy.overrides]]
-module = ["bee_ops.resources.*"]
-disallow_untyped_calls = false
-[[tool.mypy.overrides]]
-module = [
-    "bee_ops.etl.utils",
-    "bee_ops.sensors.processor_audio_hive_wav",
-    "bee_ops.sensors.my_device_recipes",
-    "test.conftest",
-    "test.system_test.hivecam_system_test",
-]
-warn_return_any = false
-[[tool.mypy.overrides]]
-module = [
-    "bee_ops.bapi",
-    "bee_ops.sensors.processor_video_movement",
-    "bee_ops.controllers.splat.splat",
-    "bee_ops.sensors.processor_audio_hive_wav",
-    "bee_ops.sensors.utils.bee_imaging.bee_imaging",
-    "bee_ops.sensors.utils.bee_imaging.mark_up_video",
-    "bee_ops.sensors.processor_video_pamcam",
-    "bee_ops.sensors.processor_video_hivecam_hybrid",
-    "bee_ops.etl.common",
-    "bee_ops.etl.etl_step3_custom_reports",
-    "test.system_test.hivecam_system_test",
-    "test.system_test.exitcam_system_test",
-    "test.hivecam_test",
-    "test.hiveexitcam_test",
-    "test.exitcam_device_test",
-    "test.fleet_config_test",
-]
-disallow_any_generics = false
-[[tool.mypy.overrides]]
-module = [
-    "bee_ops.etl.etl_helper",
-    "bee_ops.sensors.processor_audio_hive_fft",
-    "bee_ops.sensors.processor_audio_hive_wav",
-    "bee_ops.sensors.processor_audio_vib_rig",
-    "bee_ops.sensors.processor_video_flowercam",
-    "bee_ops.sensors.processor_video_exitcam_beespotter",
-    "bee_ops.sensors.processor_video_exitcam_beespotter_by_frame",
-    "bee_ops.sensors.processor_video_movement",
-    "bee_ops.sensors.processor_video_pamcam",
-    "bee_ops.sensors.processor_video_hivecam_hybrid",
-    "bee_ops.sensors.processor_video_trackcam",
-    "bee_ops.sensors.sensor_who_light_trap",
-]
-warn_unused_ignores = false
-
 ##############################################################################################################
 # ty: static type checker.
 ##############################################################################################################
 [tool.ty.src]
-include = ["src", "tests"]
-exclude = ["src/choice_assay/my_choice_assay_sensor.py", "**/*.ipynb"]
+include = ["src", "test"]
+exclude = ["**/*.ipynb"]
 [tool.ty.environment]
 python-version = "3.11"
+python-platform = "linux" # So Windows and Linux machines give the same results.
+extra-paths = ["src/choice_assay/etl2"] # The etl2 notebooks and modules import each other by bare name.
+[tool.ty.rules]
+# Turn on every rule, including those off by default, and make warnings errors. Rules a ty upgrade adds are on
+# straight away, so an upgrade may need fixes or a new "ignore" line here.
+all = "error"
+division-by-zero = "ignore"               # ty's docs say it gives many false positives
+missing-override-decorator = "ignore"     # style only: mostly `@override` on `__str__`
+redundant-condition-strict = "ignore"     # fixes delete None checks that guard against wrong library stubs
+truthiness-test-of-none-union = "ignore"  # treating None and empty alike is deliberate in this codebase
+unsound-assignment = "ignore"
+unsound-return = "ignore"

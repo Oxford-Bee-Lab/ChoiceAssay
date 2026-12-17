@@ -259,6 +259,8 @@ def run_rerun_processing(
             future = prefetch_futures[i]
             wait_start = perf_counter()
             local_video: Path | None = None
+            copy_seconds = 0.0
+            remote_size = 0
 
             while True:
                 try:

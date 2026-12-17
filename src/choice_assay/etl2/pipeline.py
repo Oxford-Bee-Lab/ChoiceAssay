@@ -20,6 +20,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import TracebackType
 
 import pandas as pd
 
@@ -101,7 +102,13 @@ def enable_friendly_errors() -> None:
     if ip is None:
         return
 
-    def _handler(shell, etype, evalue, tb, tb_offset=None) -> None:  # noqa: ANN001
+    def _handler(
+        shell: object,
+        etype: type[BaseException],
+        evalue: BaseException,
+        tb: TracebackType | None,
+        tb_offset: int | None = None,
+    ) -> None:
         sys.stderr.write(f"\n❌ STOPPED: {evalue}\n\nFix the problem above, then run the notebook again.\n")
 
     ip.set_custom_exc((ChoiceAssayError,), _handler)
@@ -159,9 +166,9 @@ def _read_csv_for_user(path: Path, what: str) -> pd.DataFrame:
         msg = f"Could not read {what} file {path}: {e}"
         raise ChoiceAssayError(msg) from None
     df.columns = [str(c).strip() for c in df.columns]
-    df = df.apply(lambda col: col.str.strip())
+    stripped: pd.DataFrame = df.apply(lambda col: col.str.strip())
     # Drop completely blank rows (Excel sometimes leaves these at the end).
-    return df[(df != "").any(axis=1)].reset_index(drop=True)
+    return stripped[(stripped != "").any(axis=1)].reset_index(drop=True)
 
 
 def normalise_device_id(value: str) -> str:
@@ -183,8 +190,8 @@ def load_devices(path: Path) -> pd.DataFrame:
 
     df["device_id"] = df["device_id"].map(normalise_device_id)
     problems = [
-        f"row {i + 2}: '{d}' is not a valid device_id (12 characters, 0-9 and a-f)"
-        for i, d in df["device_id"].items()
+        f"row {excel_row}: '{d}' is not a valid device_id (12 characters, 0-9 and a-f)"
+        for excel_row, d in enumerate(df["device_id"], start=2)
         if not DEVICE_ID_RE.match(d)
     ]
     for col in ("device_id", "device_name"):
@@ -235,7 +242,7 @@ def load_subjects(path: Path, devices: pd.DataFrame) -> pd.DataFrame:
     problems: list[str] = []
     device_ids, starts, ends, excludes = [], [], [], []
     # Row numbers start at 2 to match what you see in Excel (row 1 is the header).
-    for excel_row, (_, row) in enumerate(df.iterrows(), start=2):
+    for excel_row, row in enumerate(df.to_dict("records"), start=2):
         r = f"row {excel_row}"
         problems.extend(f"{r}: '{col}' is blank" for col in REQUIRED_SUBJECT_COLUMNS if row[col] == "")
         if row["subject_id"].upper().startswith("EXAMPLE"):
@@ -275,8 +282,8 @@ def load_subjects(path: Path, devices: pd.DataFrame) -> pd.DataFrame:
             "subject_id": df["subject_id"],
             "device_id": device_ids,
             "device_name": [id_to_name.get(d, "") for d in device_ids],
-            "start_utc": pd.to_datetime(starts, utc=True),
-            "end_utc": pd.to_datetime(ends, utc=True),
+            "start_utc": pd.to_datetime(pd.Series(starts), utc=True),
+            "end_utc": pd.to_datetime(pd.Series(ends), utc=True),
             "left_tube": df["left_tube"],
             "right_tube": df["right_tube"],
             "exclude": excludes,
@@ -289,12 +296,13 @@ def load_subjects(path: Path, devices: pd.DataFrame) -> pd.DataFrame:
 
     # Sanity warnings (not errors)
     duration = subjects["end_utc"] - subjects["start_utc"]
-    for _, s in subjects[duration > timedelta(days=3)].iterrows():
+    for s in subjects[duration > timedelta(days=3)].to_dict("records"):
         warn(
-            f"subject {s.subject_id} runs for more than 3 days ({s.start_utc} to {s.end_utc}). Is that right?"
+            f"subject {s['subject_id']} runs for more than 3 days ({s['start_utc']} to {s['end_utc']}). "
+            "Is that right?"
         )
-    for _, s in subjects[subjects["start_utc"] > pd.Timestamp.now(tz=UTC)].iterrows():
-        warn(f"subject {s.subject_id} starts in the future ({s.start_utc}).")
+    for s in subjects[subjects["start_utc"] > pd.Timestamp.now(tz=UTC)].to_dict("records"):
+        warn(f"subject {s['subject_id']} starts in the future ({s['start_utc']}).")
 
     ok(
         f"Loaded {len(subjects)} subjects on {subjects['device_id'].nunique()} devices from {path.name} "
@@ -313,10 +321,10 @@ def _check_overlaps(subjects: pd.DataFrame, file_name: str) -> None:
     problems = []
     for dev, group in subjects.sort_values("start_utc").groupby("device_id"):
         prev = None
-        for _, s in group.iterrows():
-            if prev is not None and s.start_utc < prev.end_utc:
+        for s in group.to_dict("records"):
+            if prev is not None and s["start_utc"] < prev["end_utc"]:
                 problems.append(
-                    f"subjects '{prev.subject_id}' and '{s.subject_id}' overlap in time on device {dev}"
+                    f"subjects '{prev['subject_id']}' and '{s['subject_id']}' overlap in time on device {dev}"
                 )
             prev = s
     if problems:
@@ -339,11 +347,11 @@ def _needed_dates(subjects: pd.DataFrame, days_after: int) -> dict[str, set[str]
     `days_after` days after it ends.
     """
     needed: dict[str, set[str]] = {}
-    for _, s in subjects.iterrows():
-        day = (s.start_utc - timedelta(days=1)).normalize()
-        last = (s.end_utc + timedelta(days=days_after)).normalize()
+    for s in subjects.to_dict("records"):
+        day = (s["start_utc"] - timedelta(days=1)).normalize()
+        last = (s["end_utc"] + timedelta(days=days_after)).normalize()
         while day <= last:
-            needed.setdefault(s.device_id, set()).add(day.strftime("%Y%m%d"))
+            needed.setdefault(s["device_id"], set()).add(day.strftime("%Y%m%d"))
             day += timedelta(days=1)
     return needed
 
@@ -539,12 +547,12 @@ def summarise(
     frames_by_tube = frames.groupby(["subject_id", "tube_side"])["counts_toward_feeding"].sum()
 
     rows = []
-    for _, s in subjects.iterrows():
-        for side, contents in (("L", s.left_tube), ("R", s.right_tube)):
-            key = (s.subject_id, side)
+    for s in subjects.to_dict("records"):
+        for side, contents in (("L", s["left_tube"]), ("R", s["right_tube"])):
+            key = (s["subject_id"], side)
             rows.append(
                 {
-                    "subject_id": s.subject_id,
+                    "subject_id": s["subject_id"],
                     "tube_side": side,
                     "tube_contents": contents,
                     "feeding_seconds": int(feeding_secs.get(key, 0)),
@@ -604,9 +612,9 @@ def summarise(
     lead = ["subject_id", "excluded", "exclusion_reason", "tube_side", "tube_contents", "feeding_seconds"]
     by_tube = by_tube[lead + [c for c in by_tube.columns if c not in lead]]
 
-    for _, s in by_subject[by_subject["frames_detected"] == 0].iterrows():
-        device = s.device_name or s.device_id
-        warn(f"no data found for subject {s.subject_id} ({device}, {s.start_utc} to {s.end_utc})")
+    for s in by_subject[by_subject["frames_detected"] == 0].to_dict("records"):
+        device = s["device_name"] or s["device_id"]
+        warn(f"no data found for subject {s['subject_id']} ({device}, {s['start_utc']} to {s['end_utc']})")
     ok(
         f"Summary: {len(by_subject)} subjects, {int(by_subject['excluded'].sum())} excluded, "
         f"{int(by_subject.loc[~by_subject['excluded'], 'total_feeding_seconds'].sum()):,} feeding seconds "

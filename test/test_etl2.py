@@ -75,7 +75,7 @@ def test_missing_subjects_file_says_to_copy_template(tmp_path):
         ca.load_subjects(tmp_path / "subjects.csv", DEVICES)
 
 
-def make_frame(device: str, time: str, prob_x: float, conf: float, frame_index: int) -> dict:
+def make_frame(device: str, time: str, prob_x: float, conf: float, frame_index: int) -> dict[str, object]:
     return {
         "device_id": device, "source_filename": "v.mp4", "frame_index": frame_index,
         "frame_start_time": pd.Timestamp(time, tz="UTC"),

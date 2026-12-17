@@ -329,9 +329,6 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
         """This is the function called by Expidite to process new data.
         It receives a list of file paths to new video files that have been recorded by the sensor.
         """
-        if input_data is None:
-            return
-
         # This function will only ever receive a list of file, never a DataFrame
         assert not isinstance(input_data, pd.DataFrame), "Trapcam process_data should not receive a DataFrame"
         video_files = [Path(f) for f in input_data]

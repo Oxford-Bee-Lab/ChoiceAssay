@@ -174,7 +174,7 @@ class ChoiceAssayPoseProcessor(DataProcessor):
         # We expect 0, 1 or 2 tube detections (class 0) per frame.
         # We assign the detection with the higher X value to R_tube and the lower one to L_tube.
         # If we only get 1 tube, we assign it to L_tube if X < 0.5 and to R_tube if X >= 0.5.
-        outcome = None, None
+        outcome: tuple[tuple[float, float, float] | None, tuple[float, float, float] | None] = None, None
         if len(boxes.cls) == 2:
             tube_boxes = boxes.xyxy.cpu().numpy()
             tube_centers_x = (tube_boxes[:, 0] + tube_boxes[:, 2]) / 2
@@ -236,11 +236,11 @@ class ChoiceAssayPoseProcessor(DataProcessor):
         L_tube: tuple[float, float, float] | None,
         R_tube: tuple[float, float, float] | None,
         source_filename: str,
-        start_time: pd.Timestamp,
-    ) -> dict:
+        start_time: datetime,
+    ) -> dict[str, object]:
         frame_start_time = start_time + timedelta(seconds=frame_index / self.dp_config.fps)
 
-        row = {
+        row: dict[str, object] = {
             "source_filename": source_filename,
             "frame_index": frame_index,
             "frame_start_time": frame_start_time,
@@ -281,7 +281,7 @@ class ChoiceAssayPoseProcessor(DataProcessor):
             start_time: datetime = parts.get(api.RECORD_ID.TIMESTAMP.value, api.utc_now())
             end_time: datetime = parts.get(api.RECORD_ID.END_TIME.value, start_time)
 
-            rows: list[dict] = []
+            rows: list[dict[str, object]] = []
 
             save_markup_video = self.save_sample(
                 self.get_stream(CA_MARKED_UP_VID_STREAM_INDEX).sample_probability

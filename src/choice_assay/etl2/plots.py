@@ -101,7 +101,9 @@ def _image_axes(ax: plt.Axes, title: str) -> None:
 ###############################################################################################################
 # 1. Tube positions
 ###############################################################################################################
-def plot_tube_positions(frames: pd.DataFrame, settings: dict, save_to: Path | None = None) -> None:
+def plot_tube_positions(
+    frames: pd.DataFrame, settings: dict[str, float], save_to: Path | None = None
+) -> None:
     """Where each device saw the L and R tubes: one dot per video, coloured by device.
 
     Dots should form tight clusters, one per device. The dashed box shows the edge margin: tubes
@@ -139,7 +141,9 @@ def plot_tube_positions(frames: pd.DataFrame, settings: dict, save_to: Path | No
 ###############################################################################################################
 # 2. Proboscis position relative to the tube
 ###############################################################################################################
-def plot_proboscis_vs_tube(frames: pd.DataFrame, settings: dict, save_to: Path | None = None) -> None:
+def plot_proboscis_vs_tube(
+    frames: pd.DataFrame, settings: dict[str, float], save_to: Path | None = None
+) -> None:
     """Where the proboscis tip was, relative to the tube the bee was nearest.
 
     (0, 0) is the tube. Left: frames where the model was confident it saw the proboscis

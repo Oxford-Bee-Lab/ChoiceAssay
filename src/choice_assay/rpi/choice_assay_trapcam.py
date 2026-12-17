@@ -111,7 +111,7 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
             return pd.DataFrame(), 0.0, None
 
         fps = float(capture.get(cv2.CAP_PROP_FPS))
-        motion_rows: list[dict] = []
+        motion_rows: list[dict[str, int]] = []
         frame_index = 0
         mask_writer: cv2.VideoWriter | None = None
         mask_output_path: Path | None = None
@@ -154,7 +154,7 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
 
         return pd.DataFrame(motion_rows), fps, mask_output_path
 
-    def _filter_motion_into_clean_periods(self, motion_df: pd.DataFrame) -> list[dict]:
+    def _filter_motion_into_clean_periods(self, motion_df: pd.DataFrame) -> list[dict[str, int]]:
         """Pass 2: convert raw frame motion detections into robust motion periods."""
         if motion_df.empty:
             return []
@@ -211,7 +211,7 @@ class ChoiceAssayTrapcamProcessor(DataProcessor):
     def _write_period_clips(
         self,
         video_path: Path,
-        periods: list[dict],
+        periods: list[dict[str, int]],
         fps: float,
     ) -> None:
         """Pass 3: write full-frame clips from filtered motion periods."""

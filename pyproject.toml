@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "choice-assay"
-version = "0.0.47"
+version = "0.0.48"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -22,7 +22,6 @@ dev = [
     "mypy==2.5.0",
     "pandas-stubs==3.1.2.261202",
     "pyinstrument==5.1.4",
-    "pyright==1.1.414",
     "pytest==9.2.0",
     "pytz==2026.6",
     "ruff==0.17.7",
@@ -156,8 +155,10 @@ pretty = true
 # Override defaults to be more strict.
 check_untyped_defs = true # Type-check the interior of functions without type annotations.
 disallow_any_generics = true # Prevent use of generic types that do not specify explicit type parameters.
+disallow_subclassing_any = true # Prevent subclassing a value of type Any.
 disallow_untyped_defs = true # Prevent functions with missing or incomplete type annotations.
 disallow_untyped_calls = true # Prevent calls to functions without type annotations from functions with them.
+disallow_untyped_decorators = true # Prevent decorators without type annotations on functions with them.
 ignore_missing_imports = true # Suppress error messages about imports that cannot be resolved.
 strict_equality = true # Prohibit equality checks, identity checks, and container checks between non-overlapping types.
 warn_return_any = true # Prevent returning a value with type Any from a function declared with a non-Any return type.
@@ -224,35 +225,6 @@ module = [
     "bee_ops.sensors.sensor_who_light_trap",
 ]
 warn_unused_ignores = false
-
-##############################################################################################################
-# pyright: static type checker and bug detection.
-##############################################################################################################
-[tool.pyright]
-include = ["src"]
-exclude = [
-    "**/__pycache__",
-    "src/bee_ops/setup_utils.py",
-    "src/choice_assay/my_choice_assay_sensor.py"
-]
-pythonVersion = "3.11"
-typeCheckingMode = "strict"
-reportUnnecessaryComparison = "none" # Definitely want this.
-reportPossiblyUnboundVariable = "none" # Definitely want this.
-reportArgumentType = "none"
-reportAttributeAccessIssue = "none"
-reportCallIssue = "none"
-reportMissingImports = "none"
-reportMissingParameterType = "none"
-reportMissingTypeArgument = "none"
-reportMissingTypeStubs = "none"
-reportOptionalSubscript = "none"
-reportPrivateImportUsage = "none"
-reportUnknownArgumentType = "none"
-reportUnknownLambdaType = "none"
-reportUnknownMemberType = "none"
-reportUnknownParameterType = "none"
-reportUnknownVariableType = "none"
 
 ##############################################################################################################
 # ty: static type checker.

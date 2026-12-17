@@ -210,7 +210,7 @@ def run_rerun_processing(
 
     def submit_prefetch(
         executor: ThreadPoolExecutor,
-        queue: dict[int, Future],
+        queue: dict[int, Future[tuple[Path, float, int, int]]],
         submitted_at: dict[int, float],
         index: int,
     ) -> None:
@@ -220,7 +220,7 @@ def run_rerun_processing(
             submitted_at[index] = perf_counter()
 
     def prefetch_queue_snapshot(
-        queue: dict[int, Future],
+        queue: dict[int, Future[tuple[Path, float, int, int]]],
         submitted_at: dict[int, float],
         limit: int = 6,
     ) -> str:
@@ -239,7 +239,7 @@ def run_rerun_processing(
         suffix = " ..." if len(queue) > limit else ""
         return ", ".join(pending) + suffix
 
-    prefetch_futures: dict[int, Future] = {}
+    prefetch_futures: dict[int, Future[tuple[Path, float, int, int]]] = {}
     prefetch_submitted_at: dict[int, float] = {}
     copy_seconds_total = 0.0
     prefetch_wait_seconds_total = 0.0

@@ -52,7 +52,7 @@ class FeedingRules:
     edge_margin_fraction: float = 0.10
     max_bad_tube_frames: int = 300
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, float]:
         return asdict(self)
 
 

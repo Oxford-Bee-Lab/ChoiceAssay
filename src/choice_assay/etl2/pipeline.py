@@ -350,7 +350,7 @@ def _needed_dates(subjects: pd.DataFrame, days_after: int) -> dict[str, set[str]
 
 def _journal_is_needed(name: str, needed: dict[str, set[str]]) -> bool:
     m = JOURNAL_NAME_RE.match(name)
-    return bool(m) and m.group(2) in needed.get(m.group(1), set())
+    return m is not None and m.group(2) in needed.get(m.group(1), set())
 
 
 def download_journals(subjects: pd.DataFrame, keys_file: Path, journals_dir: Path, days_after: int) -> None:
@@ -644,7 +644,7 @@ def save_results(
     bouts: pd.DataFrame,
     by_subject: pd.DataFrame,
     by_tube: pd.DataFrame,
-    settings: dict,
+    settings: dict[str, object],
 ) -> Path:
     """Save to a new folder named by date and time, so earlier results are never overwritten."""
     out = results_root / datetime.now().strftime("%Y-%m-%d_%H%M%S")  # noqa: DTZ005
